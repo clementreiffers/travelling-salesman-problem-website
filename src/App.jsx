@@ -9,16 +9,13 @@ import {
   fetchRouteGeometry,
 } from "./services/osrm";
 
-const FRANCE_PRESET = [
-  { name: "Paris", lat: 48.8566, lng: 2.3522, value: 100 },
-  { name: "Lyon", lat: 45.764, lng: 4.8357, value: 80 },
-  { name: "Marseille", lat: 43.2965, lng: 5.3698, value: 80 },
-  { name: "Toulouse", lat: 43.6047, lng: 1.4442, value: 70 },
-  { name: "Bordeaux", lat: 44.8378, lng: -0.5792, value: 70 },
-  { name: "Nantes", lat: 47.2184, lng: -1.5536, value: 60 },
-  { name: "Strasbourg", lat: 48.5734, lng: 7.7521, value: 60 },
-  { name: "Lille", lat: 50.6292, lng: 3.0573, value: 60 },
-];
+const generateRandomFranceCities = (count = 50) =>
+  Array.from({ length: count }, (_, idx) => ({
+    name: `Ville ${idx + 1}`,
+    lat: Number((42.5 + Math.random() * 8.0).toFixed(4)),
+    lng: Number((-4.2 + Math.random() * 11.4).toFixed(4)),
+    value: Math.floor(20 + Math.random() * 80),
+  }));
 
 let nextId = 1;
 const makeWaypoint = ({ name, lat, lng, value = 50 }) => ({
@@ -31,7 +28,7 @@ const makeWaypoint = ({ name, lat, lng, value = 50 }) => ({
 
 const App = () => {
   const [waypoints, setWaypoints] = useState(() =>
-    FRANCE_PRESET.map(makeWaypoint)
+    generateRandomFranceCities(50).map(makeWaypoint)
   );
   const [metric, setMetric] = useState("duration");
   const [closedLoop, setClosedLoop] = useState(true);
@@ -106,7 +103,7 @@ const App = () => {
   );
 
   const handleLoadPreset = useCallback(() => {
-    setWaypoints(FRANCE_PRESET.map(makeWaypoint));
+    setWaypoints(generateRandomFranceCities(50).map(makeWaypoint));
     resetResults();
   }, [resetResults]);
 

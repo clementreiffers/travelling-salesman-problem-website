@@ -160,7 +160,7 @@ const ControlPanel = ({
             Ma position
           </button>
           <button type="button" onClick={onLoadPreset} disabled={isRunning}>
-            Démo France
+            Démo 50 villes
           </button>
           <button type="button" onClick={onClear} disabled={isRunning || waypoints.length === 0}>
             Vider
