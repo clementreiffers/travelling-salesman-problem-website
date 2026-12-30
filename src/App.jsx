@@ -82,7 +82,7 @@ const App = () => {
   const [maxPopulation, setMaxPopulation] = useState(400);
   const [maxIterations, setMaxIterations] = useState(500);
   const [elitismCount, setElitismCount] = useState(10);
-  const [stepDelayMs, setStepDelayMs] = useState(20);
+  const [stepDelayMs, setStepDelayMs] = useState(8);
   const [isPaused, setIsPaused] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 

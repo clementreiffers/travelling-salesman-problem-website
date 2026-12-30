@@ -3,7 +3,7 @@ import nextGeneration from "genetic-travelling-salesman-problem/App/Genetics/nex
 
 let cancelled = false;
 let paused = false;
-let stepDelayMs = 60;
+let stepDelayMs = 8;
 let timerId = null;
 
 let currentMap = null;
