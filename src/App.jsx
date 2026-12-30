@@ -84,6 +84,7 @@ const App = () => {
   const [elitismCount, setElitismCount] = useState(10);
   const [stepDelayMs, setStepDelayMs] = useState(20);
   const [isPaused, setIsPaused] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
 
   const [status, setStatus] = useState("idle");
   const [generation, setGeneration] = useState(0);
@@ -344,54 +345,58 @@ const App = () => {
 
   return (
     <div className="app-layout">
-      <ControlPanel
-        waypoints={waypoints}
-        orderedWaypoints={orderedWaypoints}
-        metric={metric}
-        setMetric={setMetric}
-        closedLoop={closedLoop}
-        setClosedLoop={setClosedLoop}
-        fixedStart={fixedStart}
-        setFixedStart={setFixedStart}
-        budgetEnabled={budgetEnabled}
-        setBudgetEnabled={setBudgetEnabled}
-        budgetValue={budgetValue}
-        setBudgetValue={setBudgetValue}
-        maxIterations={maxIterations}
-        setMaxIterations={setMaxIterations}
-        maxPopulation={maxPopulation}
-        setMaxPopulation={setMaxPopulation}
-        elitismCount={elitismCount}
-        setElitismCount={setElitismCount}
-        stepDelayMs={stepDelayMs}
-        onDelayChange={handleDelayChange}
-        isPaused={isPaused}
-        scoreHistory={scoreHistory}
-        status={status}
-        generation={generation}
-        bestScore={bestScore}
-        routeInfo={routeInfo}
-        steps={routeInfo?.steps || []}
-        error={error}
-        onAddWaypoint={handleAddWaypoint}
-        onUpdateWaypointValue={handleUpdateWaypointValue}
-        onRemoveWaypoint={handleRemoveWaypoint}
-        onLoadPreset={handleLoadPreset}
-        onClear={handleClear}
-        onLocateMe={handleLocateMe}
-        onOptimize={handleOptimize}
-        onPause={handlePause}
-        onResume={handleResume}
-        onStepOnce={handleStepOnce}
-        onStop={handleStop}
-        onExportGpx={handleExportGpx}
-      />
+      {panelOpen && (
+        <ControlPanel
+          waypoints={waypoints}
+          orderedWaypoints={orderedWaypoints}
+          metric={metric}
+          setMetric={setMetric}
+          closedLoop={closedLoop}
+          setClosedLoop={setClosedLoop}
+          fixedStart={fixedStart}
+          setFixedStart={setFixedStart}
+          budgetEnabled={budgetEnabled}
+          setBudgetEnabled={setBudgetEnabled}
+          budgetValue={budgetValue}
+          setBudgetValue={setBudgetValue}
+          maxIterations={maxIterations}
+          setMaxIterations={setMaxIterations}
+          maxPopulation={maxPopulation}
+          setMaxPopulation={setMaxPopulation}
+          elitismCount={elitismCount}
+          setElitismCount={setElitismCount}
+          stepDelayMs={stepDelayMs}
+          onDelayChange={handleDelayChange}
+          isPaused={isPaused}
+          scoreHistory={scoreHistory}
+          status={status}
+          generation={generation}
+          bestScore={bestScore}
+          routeInfo={routeInfo}
+          steps={routeInfo?.steps || []}
+          error={error}
+          onAddWaypoint={handleAddWaypoint}
+          onUpdateWaypointValue={handleUpdateWaypointValue}
+          onRemoveWaypoint={handleRemoveWaypoint}
+          onLoadPreset={handleLoadPreset}
+          onClear={handleClear}
+          onLocateMe={handleLocateMe}
+          onOptimize={handleOptimize}
+          onPause={handlePause}
+          onResume={handleResume}
+          onStepOnce={handleStepOnce}
+          onStop={handleStop}
+          onExportGpx={handleExportGpx}
+        />
+      )}
       <main className="map-wrapper">
         <MapView
           waypoints={waypoints}
           bestPath={bestPath}
           closedLoop={closedLoop}
           routeGeoJson={routeInfo?.geometry || null}
+          panelOpen={panelOpen}
+          onTogglePanel={() => setPanelOpen((v) => !v)}
           onAddWaypoint={handleAddWaypoint}
           onMoveWaypoint={handleMoveWaypoint}
           onRemoveWaypoint={handleRemoveWaypoint}

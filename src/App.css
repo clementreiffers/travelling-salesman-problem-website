@@ -124,6 +124,60 @@ body,
   color: var(--ink-muted);
 }
 
+.accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: lowercase;
+  cursor: pointer;
+}
+
+.accordion-trigger:hover {
+  color: var(--ink);
+}
+
+.accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.map-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.panel-toggle-btn {
+  position: absolute;
+  top: 12px;
+  left: 54px;
+  z-index: 1000;
+  padding: 0.38rem 0.65rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.panel-toggle-btn:hover {
+  border-color: var(--red-bright);
+  color: var(--red-bright);
+}
+
 .search-box {
   position: relative;
 }

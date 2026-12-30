@@ -32,8 +32,15 @@ const MapClickHandler = ({ onAddWaypoint }) => {
   return null;
 };
 
-const FitBoundsHelper = ({ waypoints, routeGeoJson }) => {
+const FitBoundsHelper = ({ waypoints, routeGeoJson, panelOpen }) => {
   const map = useMap();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [map, panelOpen]);
 
   useEffect(() => {
     if (routeGeoJson?.coordinates?.length) {
@@ -53,6 +60,8 @@ const MapView = ({
   bestPath,
   closedLoop,
   routeGeoJson,
+  panelOpen,
+  onTogglePanel,
   onAddWaypoint,
   onMoveWaypoint,
   onRemoveWaypoint,
@@ -78,17 +87,30 @@ const MapView = ({
   }, [bestPath, waypoints, closedLoop, routeGeoJson]);
 
   return (
-    <MapContainer
-      center={[46.603354, 1.888334]}
-      zoom={6}
-      className="map-container"
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <MapClickHandler onAddWaypoint={onAddWaypoint} />
-      <FitBoundsHelper waypoints={waypoints} routeGeoJson={routeGeoJson} />
+    <div className="map-inner">
+      <button
+        type="button"
+        className="panel-toggle-btn"
+        onClick={onTogglePanel}
+        title={panelOpen ? "Masquer le panneau" : "Afficher le panneau"}
+      >
+        {panelOpen ? "← masquer" : "→ panneau"}
+      </button>
+      <MapContainer
+        center={[46.603354, 1.888334]}
+        zoom={6}
+        className="map-container"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <MapClickHandler onAddWaypoint={onAddWaypoint} />
+        <FitBoundsHelper
+          waypoints={waypoints}
+          routeGeoJson={routeGeoJson}
+          panelOpen={panelOpen}
+        />
 
       {waypoints.map((wp, idx) => {
         const order = orderByIndex.get(idx);
@@ -175,7 +197,8 @@ const MapView = ({
           />
         </>
       )}
-    </MapContainer>
+      </MapContainer>
+    </div>
   );
 };
 

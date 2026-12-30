@@ -3,6 +3,23 @@ import { useEffect, useState } from "react";
 import { searchAddress } from "../services/geocoding";
 import { formatDistance, formatDuration } from "../services/osrm";
 
+const AccordionSection = ({ title, defaultOpen = false, children }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="panel-section">
+      <button
+        type="button"
+        className="accordion-trigger"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
+        <span>{open ? "▾" : "▸"} {title}</span>
+      </button>
+      {open && <div className="accordion-body">{children}</div>}
+    </section>
+  );
+};
+
 const ConvergenceChart = ({ history }) => {
   if (!history || history.length < 2) return null;
 
@@ -197,8 +214,7 @@ const ControlPanel = ({
         </div>
       </section>
 
-      <section className="panel-section">
-        <h2>paramètres</h2>
+      <AccordionSection title="paramètres de route" defaultOpen={false}>
         <div className="field-row">
           <span>métrique</span>
           <div className="bs-tabs" role="tablist" aria-label="Métrique">
@@ -270,7 +286,9 @@ const ControlPanel = ({
             />
           </div>
         )}
+      </AccordionSection>
 
+      <AccordionSection title="algorithme génétique" defaultOpen={false}>
         <div className="grid-3">
           <label>
             Pop.
@@ -321,7 +339,7 @@ const ControlPanel = ({
             onChange={(e) => onDelayChange(Number(e.target.value))}
           />
         </div>
-      </section>
+      </AccordionSection>
 
       <section className="panel-section">
         <div className="btn-row">
@@ -397,8 +415,7 @@ const ControlPanel = ({
         )}
       </section>
 
-      <section className="panel-section">
-        <h2>étapes ({orderedWaypoints.length})</h2>
+      <AccordionSection title={`étapes (${orderedWaypoints.length})`} defaultOpen={true}>
         <p className="hint">Cliquez sur la carte pour ajouter une étape ou glissez un marqueur.</p>
         <ul className="waypoint-list">
           {orderedWaypoints.map((wp, idx) => (
@@ -432,7 +449,7 @@ const ControlPanel = ({
             </li>
           ))}
         </ul>
-      </section>
+      </AccordionSection>
 
       {steps.length > 0 && (
         <section className="panel-section">
