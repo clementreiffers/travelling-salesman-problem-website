@@ -39,6 +39,9 @@ export const fetchRouteGeometry = async (
   const res = await fetch(url, { signal });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 400 && points.length > 2) {
+      return fetchRouteLegByLeg(points, { signal });
+    }
     throw new Error(data?.message || data?.code || `OSRM route error (${res.status})`);
   }
   if (data.code !== "Ok" || !data.routes?.length) {
@@ -63,6 +66,56 @@ export const fetchRouteGeometry = async (
     geometry: route.geometry,
     distance: route.distance,
     duration: route.duration,
+    steps,
+  };
+};
+
+const fetchRouteLegByLeg = async (points, { signal } = {}) => {
+  const coordinates = [];
+  let distance = 0;
+  let duration = 0;
+  const steps = [];
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const from = points[i];
+    const to = points[i + 1];
+    const coords = `${toCoordPair(from)};${toCoordPair(to)}`;
+    const url = `${OSRM_BASE_URL}/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`;
+    const res = await fetch(url, { signal });
+    const data = await res.json().catch(() => null);
+
+    if (res.ok && data?.code === "Ok" && data.routes?.length) {
+      const route = data.routes[0];
+      coordinates.push(...route.geometry.coordinates);
+      distance += route.distance;
+      duration += route.duration;
+      for (const leg of route.legs) {
+        for (const step of leg.steps) {
+          steps.push({
+            legIndex: i,
+            instruction:
+              step.maneuver?.instruction ||
+              `${step.maneuver?.type || "continue"} ${step.name || ""}`.trim(),
+            name: step.name || "",
+            distance: step.distance,
+            duration: step.duration,
+            type: step.maneuver?.type || "",
+            modifier: step.maneuver?.modifier || "",
+          });
+        }
+      }
+    } else {
+      coordinates.push([from.lng, from.lat], [to.lng, to.lat]);
+    }
+  }
+
+  return {
+    geometry: {
+      type: "LineString",
+      coordinates,
+    },
+    distance,
+    duration,
     steps,
   };
 };
