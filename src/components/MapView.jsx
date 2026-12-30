@@ -2,7 +2,6 @@
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import {
-  GeoJSON,
   MapContainer,
   Marker,
   Polyline,
@@ -85,6 +84,11 @@ const MapView = ({
     }
     return pts;
   }, [bestPath, waypoints, closedLoop, routeGeoJson]);
+
+  const routePositions = useMemo(() => {
+    if (!routeGeoJson?.coordinates?.length) return [];
+    return routeGeoJson.coordinates.map(([lng, lat]) => [lat, lng]);
+  }, [routeGeoJson]);
 
   return (
     <div className="map-inner">
@@ -172,20 +176,18 @@ const MapView = ({
         </>
       )}
 
-      {routeGeoJson && (
+      {routePositions.length > 1 && (
         <>
-          <GeoJSON
-            key={`base-${JSON.stringify(routeGeoJson.coordinates?.[0])}`}
-            data={routeGeoJson}
+          <Polyline
+            positions={routePositions}
             pathOptions={{
               color: "#dc1f3a",
               weight: 5,
               opacity: 0.28,
             }}
           />
-          <GeoJSON
-            key={`flow-${JSON.stringify(routeGeoJson.coordinates?.[0])}`}
-            data={routeGeoJson}
+          <Polyline
+            positions={routePositions}
             pathOptions={{
               color: "#f4475f",
               weight: 4,
