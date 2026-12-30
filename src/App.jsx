@@ -41,11 +41,14 @@ const App = () => {
   const [maxPopulation, setMaxPopulation] = useState(200);
   const [maxIterations, setMaxIterations] = useState(150);
   const [elitismCount, setElitismCount] = useState(5);
+  const [stepDelayMs, setStepDelayMs] = useState(60);
+  const [isPaused, setIsPaused] = useState(false);
 
   const [status, setStatus] = useState("idle");
   const [generation, setGeneration] = useState(0);
   const [bestPath, setBestPath] = useState([]);
   const [bestScore, setBestScore] = useState(null);
+  const [scoreHistory, setScoreHistory] = useState([]);
   const [routeInfo, setRouteInfo] = useState(null);
   const [error, setError] = useState(null);
 
@@ -62,8 +65,10 @@ const App = () => {
   const resetResults = useCallback(() => {
     setBestPath([]);
     setBestScore(null);
+    setScoreHistory([]);
     setRouteInfo(null);
     setGeneration(0);
+    setIsPaused(false);
     setStatus("idle");
     setError(null);
   }, []);
@@ -138,7 +143,30 @@ const App = () => {
     workerRef.current?.postMessage({ type: "stop" });
     workerRef.current?.terminate();
     workerRef.current = null;
+    setIsPaused(false);
     setStatus("stopped");
+  }, []);
+
+  const handlePause = useCallback(() => {
+    workerRef.current?.postMessage({ type: "pause" });
+    setIsPaused(true);
+  }, []);
+
+  const handleResume = useCallback(() => {
+    workerRef.current?.postMessage({ type: "resume" });
+    setIsPaused(false);
+  }, []);
+
+  const handleStepOnce = useCallback(() => {
+    workerRef.current?.postMessage({ type: "step" });
+  }, []);
+
+  const handleDelayChange = useCallback((delay) => {
+    setStepDelayMs(delay);
+    workerRef.current?.postMessage({
+      type: "setDelay",
+      payload: { stepDelayMs: delay },
+    });
   }, []);
 
   const handleOptimize = useCallback(async () => {
@@ -154,7 +182,9 @@ const App = () => {
     setRouteInfo(null);
     setBestPath([]);
     setBestScore(null);
+    setScoreHistory([]);
     setGeneration(0);
+    setIsPaused(false);
     setStatus("fetching-matrix");
 
     try {
@@ -200,6 +230,7 @@ const App = () => {
           setGeneration(gen);
           setBestPath(path);
           setBestScore(score);
+          setScoreHistory((prev) => [...prev, { generation: gen, score }]);
         }
 
         if (type === "done") {
@@ -232,7 +263,7 @@ const App = () => {
 
       worker.postMessage({
         type: "start",
-        payload: { map, parameters },
+        payload: { map, parameters, stepDelayMs },
       });
     } catch (err) {
       if (err.name !== "AbortError") {
@@ -250,6 +281,7 @@ const App = () => {
     closedLoop,
     fixedStart,
     elitismCount,
+    stepDelayMs,
   ]);
 
   const orderedWaypoints = useMemo(() => {
@@ -290,6 +322,10 @@ const App = () => {
         setMaxPopulation={setMaxPopulation}
         elitismCount={elitismCount}
         setElitismCount={setElitismCount}
+        stepDelayMs={stepDelayMs}
+        onDelayChange={handleDelayChange}
+        isPaused={isPaused}
+        scoreHistory={scoreHistory}
         status={status}
         generation={generation}
         bestScore={bestScore}
@@ -303,6 +339,9 @@ const App = () => {
         onClear={handleClear}
         onLocateMe={handleLocateMe}
         onOptimize={handleOptimize}
+        onPause={handlePause}
+        onResume={handleResume}
+        onStepOnce={handleStepOnce}
         onStop={handleStop}
         onExportGpx={handleExportGpx}
       />

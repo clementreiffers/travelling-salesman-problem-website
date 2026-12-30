@@ -3,6 +3,47 @@ import { useEffect, useState } from "react";
 import { searchAddress } from "../services/geocoding";
 import { formatDistance, formatDuration } from "../services/osrm";
 
+const ConvergenceChart = ({ history }) => {
+  if (!history || history.length < 2) return null;
+
+  const width = 300;
+  const height = 72;
+  const pad = 6;
+  const scores = history.map((h) => h.score);
+  const minScore = Math.min(...scores);
+  const maxScore = Math.max(...scores);
+  const span = maxScore - minScore || 1;
+
+  const points = history
+    .map((h, i) => {
+      const x =
+        pad + (i / Math.max(1, history.length - 1)) * (width - pad * 2);
+      const y =
+        height - pad - ((h.score - minScore) / span) * (height - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <div className="convergence-chart">
+      <div className="chart-header">
+        <span>Convergence</span>
+        <small>
+          {Math.round(scores[0])} → {Math.round(scores[scores.length - 1])}
+        </small>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="chart-svg">
+        <polyline
+          fill="none"
+          stroke="#f97316"
+          strokeWidth="2"
+          points={points}
+        />
+      </svg>
+    </div>
+  );
+};
+
 const ControlPanel = ({
   waypoints,
   orderedWaypoints,
@@ -22,6 +63,10 @@ const ControlPanel = ({
   setMaxPopulation,
   elitismCount,
   setElitismCount,
+  stepDelayMs,
+  onDelayChange,
+  isPaused,
+  scoreHistory,
   status,
   generation,
   bestScore,
@@ -35,6 +80,9 @@ const ControlPanel = ({
   onClear,
   onLocateMe,
   onOptimize,
+  onPause,
+  onResume,
+  onStepOnce,
   onStop,
   onExportGpx,
 }) => {
@@ -216,6 +264,21 @@ const ControlPanel = ({
             />
           </label>
         </div>
+
+        <div className="field-row">
+          <label htmlFor="delay-range">
+            Vitesse démo : {stepDelayMs === 0 ? "Max (0 ms)" : `${stepDelayMs} ms / gén.`}
+          </label>
+          <input
+            id="delay-range"
+            type="range"
+            min="0"
+            max="300"
+            step="10"
+            value={stepDelayMs}
+            onChange={(e) => onDelayChange(Number(e.target.value))}
+          />
+        </div>
       </section>
 
       <section className="panel-section">
@@ -242,6 +305,23 @@ const ControlPanel = ({
             Export GPX
           </button>
         </div>
+
+        {status === "optimizing" && (
+          <div className="btn-row">
+            {!isPaused ? (
+              <button type="button" onClick={onPause}>
+                Pause
+              </button>
+            ) : (
+              <button type="button" className="btn-primary" onClick={onResume}>
+                Reprendre
+              </button>
+            )}
+            <button type="button" onClick={onStepOnce} disabled={!isPaused}>
+              +1 gén.
+            </button>
+          </div>
+        )}
 
         {error && <div className="error-banner">{error}</div>}
 
@@ -270,6 +350,7 @@ const ControlPanel = ({
                 </strong>
               </div>
             )}
+            <ConvergenceChart history={scoreHistory} />
           </div>
         )}
       </section>
