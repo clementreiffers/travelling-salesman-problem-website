@@ -173,6 +173,80 @@ const ControlPanel = ({
       </header>
 
       <section className="panel-section">
+        <div className="btn-row">
+          {!isRunning ? (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={onOptimize}
+              disabled={waypoints.length < 2}
+            >
+              Optimiser ({waypoints.length} étapes)
+            </button>
+          ) : (
+            <button type="button" className="btn-danger" onClick={onStop}>
+              Stop
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onExportGpx}
+            disabled={!routeInfo?.geometry}
+          >
+            Export GPX
+          </button>
+        </div>
+
+        {status === "optimizing" && (
+          <div className="btn-row">
+            {!isPaused ? (
+              <button type="button" onClick={onPause}>
+                Pause
+              </button>
+            ) : (
+              <button type="button" className="btn-primary" onClick={onResume}>
+                Reprendre
+              </button>
+            )}
+            <button type="button" onClick={onStepOnce} disabled={!isPaused}>
+              +1 gén.
+            </button>
+          </div>
+        )}
+
+        {error && <div className="error-banner">{error}</div>}
+
+        {status !== "idle" && (
+          <div className="status-box">
+            <div>
+              Statut : <strong>{status}</strong> | Gén. {generation}/{maxIterations}
+            </div>
+            {bestScore !== null && (
+              <div>
+                Score algo :{" "}
+                <strong>
+                  {budgetEnabled
+                    ? `${Math.round(bestScore)} pts`
+                    : metric === "duration"
+                      ? formatDuration(bestScore)
+                      : formatDistance(bestScore)}
+                </strong>
+              </div>
+            )}
+            {routeInfo && (
+              <div>
+                Route OSRM :{" "}
+                <strong>
+                  {formatDuration(routeInfo.duration)} · {formatDistance(routeInfo.distance)}
+                </strong>
+              </div>
+            )}
+            <ConvergenceChart history={scoreHistory} />
+          </div>
+        )}
+      </section>
+
+      <section className="panel-section">
         <div className="search-box">
           <input
             type="text"
@@ -340,80 +414,6 @@ const ControlPanel = ({
           />
         </div>
       </AccordionSection>
-
-      <section className="panel-section">
-        <div className="btn-row">
-          {!isRunning ? (
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={onOptimize}
-              disabled={waypoints.length < 2}
-            >
-              Optimiser ({waypoints.length} étapes)
-            </button>
-          ) : (
-            <button type="button" className="btn-danger" onClick={onStop}>
-              Stop
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onExportGpx}
-            disabled={!routeInfo?.geometry}
-          >
-            Export GPX
-          </button>
-        </div>
-
-        {status === "optimizing" && (
-          <div className="btn-row">
-            {!isPaused ? (
-              <button type="button" onClick={onPause}>
-                Pause
-              </button>
-            ) : (
-              <button type="button" className="btn-primary" onClick={onResume}>
-                Reprendre
-              </button>
-            )}
-            <button type="button" onClick={onStepOnce} disabled={!isPaused}>
-              +1 gén.
-            </button>
-          </div>
-        )}
-
-        {error && <div className="error-banner">{error}</div>}
-
-        {status !== "idle" && (
-          <div className="status-box">
-            <div>
-              Statut : <strong>{status}</strong> | Gén. {generation}/{maxIterations}
-            </div>
-            {bestScore !== null && (
-              <div>
-                Score algo :{" "}
-                <strong>
-                  {budgetEnabled
-                    ? `${Math.round(bestScore)} pts`
-                    : metric === "duration"
-                      ? formatDuration(bestScore)
-                      : formatDistance(bestScore)}
-                </strong>
-              </div>
-            )}
-            {routeInfo && (
-              <div>
-                Route OSRM :{" "}
-                <strong>
-                  {formatDuration(routeInfo.duration)} · {formatDistance(routeInfo.distance)}
-                </strong>
-              </div>
-            )}
-            <ConvergenceChart history={scoreHistory} />
-          </div>
-        )}
-      </section>
 
       <AccordionSection title={`étapes (${orderedWaypoints.length})`} defaultOpen={true}>
         <p className="hint">Cliquez sur la carte pour ajouter une étape ou glissez un marqueur.</p>
