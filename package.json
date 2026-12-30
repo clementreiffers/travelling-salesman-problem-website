@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "genetic-travelling-salesman-problem": "^1.1.0",
+    "genetic-travelling-salesman-problem": "github:clementreiffers/travelling-salesman-problem#main",
     "leaflet": "^1.9.4",
     "ramda": "^0.29.0",
     "react": "^18.2.0",
