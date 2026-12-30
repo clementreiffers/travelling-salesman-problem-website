@@ -613,4 +613,10 @@ body,
   .map-wrapper {
     height: 55%;
   }
+
+  .panel-toggle-btn {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+  }
 }
