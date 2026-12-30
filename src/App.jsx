@@ -9,7 +9,7 @@ import {
   fetchRouteGeometry,
 } from "./services/osrm";
 
-const generateRandomFranceCities = (count = 50) =>
+const generateRandomFranceCities = (count = 20) =>
   Array.from({ length: count }, (_, idx) => ({
     name: `Ville ${idx + 1}`,
     lat: Number((42.5 + Math.random() * 8.0).toFixed(4)),
@@ -28,7 +28,7 @@ const makeWaypoint = ({ name, lat, lng, value = 50 }) => ({
 
 const App = () => {
   const [waypoints, setWaypoints] = useState(() =>
-    generateRandomFranceCities(50).map(makeWaypoint)
+    generateRandomFranceCities(20).map(makeWaypoint)
   );
   const [metric, setMetric] = useState("duration");
   const [closedLoop, setClosedLoop] = useState(true);
@@ -103,7 +103,7 @@ const App = () => {
   );
 
   const handleLoadPreset = useCallback(() => {
-    setWaypoints(generateRandomFranceCities(50).map(makeWaypoint));
+    setWaypoints(generateRandomFranceCities(20).map(makeWaypoint));
     resetResults();
   }, [resetResults]);
 
