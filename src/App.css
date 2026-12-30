@@ -489,6 +489,10 @@ body,
 }
 
 /* Dark Leaflet overrides */
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(95%) saturate(30%);
+}
+
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: var(--surface);
