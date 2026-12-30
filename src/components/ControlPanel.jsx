@@ -27,15 +27,22 @@ const ConvergenceChart = ({ history }) => {
   return (
     <div className="convergence-chart">
       <div className="chart-header">
-        <span>Convergence</span>
+        <span>convergence</span>
         <small>
           {Math.round(scores[0])} → {Math.round(scores[scores.length - 1])}
         </small>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="chart-svg">
+        <defs>
+          <linearGradient id="tsp-chart-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#dc1f3a" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#dc1f3a" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="#1f1f1f" strokeWidth="1" />
         <polyline
           fill="none"
-          stroke="#f97316"
+          stroke="#dc1f3a"
           strokeWidth="2"
           points={points}
         />
@@ -121,9 +128,31 @@ const ControlPanel = ({
 
   return (
     <aside className="control-panel">
+      <svg width="0" height="0" className="ink-defs" aria-hidden="true">
+        <filter id="ink-stamp" x="-10%" y="-20%" width="120%" height="140%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.05 0.08"
+            numOctaves="2"
+            seed="7"
+            result="n"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="n"
+            scale="2.2"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </svg>
+
       <header className="panel-header">
-        <h1>TSP + OpenStreetMap</h1>
-        <p className="subtitle">Optimiseur de tournée routière (OSRM + algo génétique)</p>
+        <div className="wordmark-row">
+          <h1 className="wordmark">TSP</h1>
+          <span className="ink-stamp-badge">osm + osrm</span>
+        </div>
+        <p className="subtitle">optimiseur de tournée routière · algo génétique</p>
       </header>
 
       <section className="panel-section">
@@ -169,18 +198,31 @@ const ControlPanel = ({
       </section>
 
       <section className="panel-section">
-        <h2>Paramètres</h2>
+        <h2>paramètres</h2>
         <div className="field-row">
-          <label htmlFor="metric-select">Métrique</label>
-          <select
-            id="metric-select"
-            value={metric}
-            onChange={(e) => setMetric(e.target.value)}
-            disabled={isRunning}
-          >
-            <option value="duration">Durée (trajet le plus rapide)</option>
-            <option value="distance">Distance (trajet le plus court)</option>
-          </select>
+          <span>métrique</span>
+          <div className="bs-tabs" role="tablist" aria-label="Métrique">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={metric === "duration"}
+              className={metric === "duration" ? "is-active" : ""}
+              onClick={() => setMetric("duration")}
+              disabled={isRunning}
+            >
+              durée
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={metric === "distance"}
+              className={metric === "distance" ? "is-active" : ""}
+              onClick={() => setMetric("distance")}
+              disabled={isRunning}
+            >
+              distance
+            </button>
+          </div>
         </div>
 
         <label className="checkbox-row">
@@ -356,7 +398,7 @@ const ControlPanel = ({
       </section>
 
       <section className="panel-section">
-        <h2>Étapes ({orderedWaypoints.length})</h2>
+        <h2>étapes ({orderedWaypoints.length})</h2>
         <p className="hint">Cliquez sur la carte pour ajouter une étape ou glissez un marqueur.</p>
         <ul className="waypoint-list">
           {orderedWaypoints.map((wp, idx) => (

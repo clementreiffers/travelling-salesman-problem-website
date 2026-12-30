@@ -84,8 +84,8 @@ const MapView = ({
       className="map-container"
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
       />
       <MapClickHandler onAddWaypoint={onAddWaypoint} />
       <FitBoundsHelper waypoints={waypoints} routeGeoJson={routeGeoJson} />
@@ -129,7 +129,7 @@ const MapView = ({
       {previewPositions.length > 1 && (
         <Polyline
           positions={previewPositions}
-          pathOptions={{ color: "#f97316", weight: 3, dashArray: "6 6" }}
+          pathOptions={{ color: "#e3e1dd", weight: 2.5, opacity: 0.7, dashArray: "5 5" }}
         />
       )}
 
@@ -137,7 +137,7 @@ const MapView = ({
         <GeoJSON
           key={JSON.stringify(routeGeoJson.coordinates?.[0])}
           data={routeGeoJson}
-          pathOptions={{ color: "#2563eb", weight: 5, opacity: 0.85 }}
+          pathOptions={{ color: "#dc1f3a", weight: 4, opacity: 0.92 }}
         />
       )}
     </MapContainer>
