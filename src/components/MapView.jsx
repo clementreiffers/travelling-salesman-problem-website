@@ -127,30 +127,53 @@ const MapView = ({
       })}
 
       {previewPositions.length > 1 && (
-        <Polyline
-          positions={previewPositions}
-          pathOptions={{
-            color: "#e3e1dd",
-            weight: 2.5,
-            opacity: 0.7,
-            dashArray: "6 8",
-            className: "animated-preview",
-          }}
-        />
+        <>
+          <Polyline
+            positions={previewPositions}
+            pathOptions={{
+              color: "#e3e1dd",
+              weight: 2,
+              opacity: 0.2,
+            }}
+          />
+          <Polyline
+            positions={previewPositions}
+            pathOptions={{
+              color: "#f2f2f2",
+              weight: 3,
+              opacity: 0.85,
+              lineCap: "round",
+              dashArray: "24 96",
+              className: "flow-preview",
+            }}
+          />
+        </>
       )}
 
       {routeGeoJson && (
-        <GeoJSON
-          key={JSON.stringify(routeGeoJson.coordinates?.[0])}
-          data={routeGeoJson}
-          pathOptions={{
-            color: "#dc1f3a",
-            weight: 4,
-            opacity: 0.92,
-            dashArray: "10 8",
-            className: "animated-route",
-          }}
-        />
+        <>
+          <GeoJSON
+            key={`base-${JSON.stringify(routeGeoJson.coordinates?.[0])}`}
+            data={routeGeoJson}
+            pathOptions={{
+              color: "#dc1f3a",
+              weight: 5,
+              opacity: 0.28,
+            }}
+          />
+          <GeoJSON
+            key={`flow-${JSON.stringify(routeGeoJson.coordinates?.[0])}`}
+            data={routeGeoJson}
+            pathOptions={{
+              color: "#f4475f",
+              weight: 4,
+              opacity: 0.95,
+              lineCap: "round",
+              dashArray: "44 116",
+              className: "flow-route",
+            }}
+          />
+        </>
       )}
     </MapContainer>
   );

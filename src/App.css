@@ -488,21 +488,32 @@ body,
   color: #090909;
 }
 
-@keyframes route-flow {
+@keyframes route-flow-pulse {
   from {
     stroke-dashoffset: 0;
   }
   to {
-    stroke-dashoffset: -36;
+    stroke-dashoffset: -160;
   }
 }
 
-.animated-route {
-  animation: route-flow 0.9s linear infinite;
+@keyframes preview-flow-pulse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -120;
+  }
 }
 
-.animated-preview {
-  animation: route-flow 1.2s linear infinite;
+.flow-route {
+  animation: route-flow-pulse 1.4s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(244, 71, 95, 0.85));
+}
+
+.flow-preview {
+  animation: preview-flow-pulse 1.3s linear infinite;
+  filter: drop-shadow(0 0 4px rgba(242, 242, 242, 0.6));
 }
 
 /* Dark Leaflet overrides */
