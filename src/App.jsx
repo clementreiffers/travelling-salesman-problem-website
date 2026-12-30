@@ -79,10 +79,10 @@ const App = () => {
   const [fixedStart, setFixedStart] = useState(true);
   const [budgetEnabled, setBudgetEnabled] = useState(false);
   const [budgetValue, setBudgetValue] = useState(300);
-  const [maxPopulation, setMaxPopulation] = useState(200);
-  const [maxIterations, setMaxIterations] = useState(150);
-  const [elitismCount, setElitismCount] = useState(5);
-  const [stepDelayMs, setStepDelayMs] = useState(60);
+  const [maxPopulation, setMaxPopulation] = useState(400);
+  const [maxIterations, setMaxIterations] = useState(500);
+  const [elitismCount, setElitismCount] = useState(10);
+  const [stepDelayMs, setStepDelayMs] = useState(20);
   const [isPaused, setIsPaused] = useState(false);
 
   const [status, setStatus] = useState("idle");
