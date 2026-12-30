@@ -1,87 +1,323 @@
+import "leaflet/dist/leaflet.css";
 import "./App.css";
-import { createMap } from "genetic-travelling-salesman-problem/App/Genetics/map";
-import { useEffect, useMemo, useState } from "react";
-import Sketch from "react-p5";
-import * as R from "ramda";
-import { createPop } from "genetic-travelling-salesman-problem/App/Genetics/population";
-import nextGeneration from "genetic-travelling-salesman-problem/App/Genetics/next-gen";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import MapView from "./components/MapView";
+import ControlPanel from "./components/ControlPanel";
+import {
+  buildGpx,
+  fetchDistanceMatrix,
+  fetchRouteGeometry,
+} from "./services/osrm";
+
+const FRANCE_PRESET = [
+  { name: "Paris", lat: 48.8566, lng: 2.3522, value: 100 },
+  { name: "Lyon", lat: 45.764, lng: 4.8357, value: 80 },
+  { name: "Marseille", lat: 43.2965, lng: 5.3698, value: 80 },
+  { name: "Toulouse", lat: 43.6047, lng: 1.4442, value: 70 },
+  { name: "Bordeaux", lat: 44.8378, lng: -0.5792, value: 70 },
+  { name: "Nantes", lat: 47.2184, lng: -1.5536, value: 60 },
+  { name: "Strasbourg", lat: 48.5734, lng: 7.7521, value: 60 },
+  { name: "Lille", lat: 50.6292, lng: 3.0573, value: 60 },
+];
+
+let nextId = 1;
+const makeWaypoint = ({ name, lat, lng, value = 50 }) => ({
+  id: `wp-${nextId++}`,
+  name: name || `Étape ${nextId - 1}`,
+  lat,
+  lng,
+  value,
+});
 
 const App = () => {
-  const parameters = useMemo(() => ({
-    maxCities: 50,
-    maxPopulation: 1000,
-    maxDistance: undefined,
-    maxIterations: 100,
-    width: window.screen.width,
-    height: window.screen.height,
-  }), []);
+  const [waypoints, setWaypoints] = useState(() =>
+    FRANCE_PRESET.map(makeWaypoint)
+  );
+  const [metric, setMetric] = useState("duration");
+  const [closedLoop, setClosedLoop] = useState(true);
+  const [fixedStart, setFixedStart] = useState(true);
+  const [budgetEnabled, setBudgetEnabled] = useState(false);
+  const [budgetValue, setBudgetValue] = useState(300);
+  const [maxPopulation, setMaxPopulation] = useState(200);
+  const [maxIterations, setMaxIterations] = useState(150);
+  const [elitismCount, setElitismCount] = useState(5);
 
-  const [map, setMap] = useState({});
-  const [population, setPopulation] = useState([]);
+  const [status, setStatus] = useState("idle");
+  const [generation, setGeneration] = useState(0);
+  const [bestPath, setBestPath] = useState([]);
+  const [bestScore, setBestScore] = useState(null);
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [error, setError] = useState(null);
 
-  const { width, height } = window.screen;
+  const workerRef = useRef(null);
+  const abortRef = useRef(null);
 
   useEffect(() => {
-    setMap(createMap(parameters));
-    setPopulation(createPop(parameters));
-  }, [width, height, parameters]);
-
-  const setPoint =
-    (p5) =>
-    ({ x, y, value }) => {
-      p5.fill(255);
-      p5.ellipse(x, y, 10, 10);
-      p5.fill(255, 0, 0);
-      parameters.maxDistance && p5.text(value, x, y);
+    return () => {
+      workerRef.current?.terminate();
+      abortRef.current?.abort();
     };
-  const setLine = (p5) => (city1, city2) => {
-    p5.stroke(255, 0, 0);
-    p5.line(city1.x, city1.y, city2.x, city2.y);
-  };
-  const setAllPointsFromMap = (p5, map) => {
-    p5.noStroke();
-    R.pipe(R.values, R.map(setPoint(p5)))(map);
-  };
+  }, []);
 
-  const changePopulation = () => {
-    return nextGeneration(map, parameters, population);
-  };
+  const resetResults = useCallback(() => {
+    setBestPath([]);
+    setBestScore(null);
+    setRouteInfo(null);
+    setGeneration(0);
+    setStatus("idle");
+    setError(null);
+  }, []);
 
-  const setup = (p5, canvasParentRef) => {
-    p5.createCanvas(width, height).parent(canvasParentRef);
-  };
-
-  const getBestScore = R.pipe(R.head, R.prop("score"));
-
-  const getBestPath = R.pipe(R.head, R.prop("path"));
-
-  const addFirstAndLastElement = (arr) =>
-    R.concat([R.head(arr), R.last(arr)], arr);
-
-  const generatePathLinks = R.pipe(
-    getBestPath,
-    addFirstAndLastElement,
-    R.aperture(2)
+  const handleAddWaypoint = useCallback(
+    (wp) => {
+      setWaypoints((prev) => [...prev, makeWaypoint(wp)]);
+      resetResults();
+    },
+    [resetResults]
   );
 
-  const draw = (p5) => {
-    p5.background(0);
-    setAllPointsFromMap(p5, map);
-    const pop = changePopulation();
-    if (pop.length) {
-      p5.text("score:" + getBestScore(pop), 10, 10);
-      for (let [c1, c2] of generatePathLinks(pop)) {
-        if (c1 === undefined || c2 === undefined) continue;
-        setLine(p5)(map[c1], map[c2]);
-      }
-      setPopulation(pop);
+  const handleMoveWaypoint = useCallback(
+    (id, { lat, lng }) => {
+      setWaypoints((prev) =>
+        prev.map((w) => (w.id === id ? { ...w, lat, lng } : w))
+      );
+      resetResults();
+    },
+    [resetResults]
+  );
+
+  const handleUpdateWaypointValue = useCallback((id, value) => {
+    setWaypoints((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, value } : w))
+    );
+  }, []);
+
+  const handleRemoveWaypoint = useCallback(
+    (id) => {
+      setWaypoints((prev) => prev.filter((w) => w.id !== id));
+      resetResults();
+    },
+    [resetResults]
+  );
+
+  const handleLoadPreset = useCallback(() => {
+    setWaypoints(FRANCE_PRESET.map(makeWaypoint));
+    resetResults();
+  }, [resetResults]);
+
+  const handleClear = useCallback(() => {
+    setWaypoints([]);
+    resetResults();
+  }, [resetResults]);
+
+  const handleLocateMe = useCallback(() => {
+    if (!navigator.geolocation) {
+      setError("Géolocalisation non supportée par ce navigateur.");
+      return;
     }
-  };
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const current = makeWaypoint({
+          name: "Ma position",
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          value: 100,
+        });
+        setWaypoints((prev) => [current, ...prev]);
+        resetResults();
+      },
+      (err) => {
+        setError(`Géolocalisation impossible : ${err.message}`);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [resetResults]);
+
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort();
+    workerRef.current?.postMessage({ type: "stop" });
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    setStatus("stopped");
+  }, []);
+
+  const handleOptimize = useCallback(async () => {
+    if (waypoints.length < 2) return;
+
+    abortRef.current?.abort();
+    workerRef.current?.terminate();
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setError(null);
+    setRouteInfo(null);
+    setBestPath([]);
+    setBestScore(null);
+    setGeneration(0);
+    setStatus("fetching-matrix");
+
+    try {
+      const distanceMatrix = await fetchDistanceMatrix(waypoints, {
+        metric,
+        signal: controller.signal,
+      });
+
+      const map = Object.fromEntries(
+        waypoints.map((w, idx) => [idx, { x: w.lng, y: w.lat, value: w.value }])
+      );
+
+      const maxDistance = budgetEnabled
+        ? metric === "duration"
+          ? budgetValue * 60
+          : budgetValue * 1000
+        : undefined;
+
+      const parameters = {
+        maxCities: waypoints.length,
+        maxPopulation,
+        maxIterations,
+        maxDistance,
+        distanceMatrix,
+        closedLoop,
+        fixedStart,
+        elitismCount,
+      };
+
+      setStatus("optimizing");
+
+      const worker = new Worker(
+        new URL("./workers/tsp.worker.js", import.meta.url),
+        { type: "module" }
+      );
+      workerRef.current = worker;
+
+      worker.onmessage = async (event) => {
+        const { type, generation: gen, bestPath: path, bestScore: score } =
+          event.data;
+
+        if (type === "progress" || type === "done") {
+          setGeneration(gen);
+          setBestPath(path);
+          setBestScore(score);
+        }
+
+        if (type === "done") {
+          worker.terminate();
+          workerRef.current = null;
+          setStatus("fetching-route");
+
+          try {
+            const ordered = path.map((idx) => waypoints[idx]).filter(Boolean);
+            const route = await fetchRouteGeometry(ordered, {
+              closedLoop,
+              signal: controller.signal,
+            });
+            setRouteInfo(route);
+            setStatus("done");
+          } catch (routeErr) {
+            if (routeErr.name !== "AbortError") {
+              setError(routeErr.message);
+              setStatus("error");
+            }
+          }
+        }
+      };
+
+      worker.onerror = (err) => {
+        setError(err.message || "Erreur dans le Web Worker");
+        setStatus("error");
+        worker.terminate();
+      };
+
+      worker.postMessage({
+        type: "start",
+        payload: { map, parameters },
+      });
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        setError(err.message);
+        setStatus("error");
+      }
+    }
+  }, [
+    waypoints,
+    metric,
+    budgetEnabled,
+    budgetValue,
+    maxPopulation,
+    maxIterations,
+    closedLoop,
+    fixedStart,
+    elitismCount,
+  ]);
+
+  const orderedWaypoints = useMemo(() => {
+    if (!bestPath.length) return waypoints;
+    return bestPath.map((idx) => waypoints[idx]).filter(Boolean);
+  }, [bestPath, waypoints]);
+
+  const handleExportGpx = useCallback(() => {
+    if (!routeInfo?.geometry) return;
+    const gpx = buildGpx(orderedWaypoints, routeInfo.geometry);
+    const blob = new Blob([gpx], { type: "application/gpx+xml" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "route-optimisee.gpx";
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [orderedWaypoints, routeInfo]);
 
   return (
-    <>
-      <Sketch setup={setup} draw={draw} />
-    </>
+    <div className="app-layout">
+      <ControlPanel
+        waypoints={waypoints}
+        orderedWaypoints={orderedWaypoints}
+        metric={metric}
+        setMetric={setMetric}
+        closedLoop={closedLoop}
+        setClosedLoop={setClosedLoop}
+        fixedStart={fixedStart}
+        setFixedStart={setFixedStart}
+        budgetEnabled={budgetEnabled}
+        setBudgetEnabled={setBudgetEnabled}
+        budgetValue={budgetValue}
+        setBudgetValue={setBudgetValue}
+        maxIterations={maxIterations}
+        setMaxIterations={setMaxIterations}
+        maxPopulation={maxPopulation}
+        setMaxPopulation={setMaxPopulation}
+        elitismCount={elitismCount}
+        setElitismCount={setElitismCount}
+        status={status}
+        generation={generation}
+        bestScore={bestScore}
+        routeInfo={routeInfo}
+        steps={routeInfo?.steps || []}
+        error={error}
+        onAddWaypoint={handleAddWaypoint}
+        onUpdateWaypointValue={handleUpdateWaypointValue}
+        onRemoveWaypoint={handleRemoveWaypoint}
+        onLoadPreset={handleLoadPreset}
+        onClear={handleClear}
+        onLocateMe={handleLocateMe}
+        onOptimize={handleOptimize}
+        onStop={handleStop}
+        onExportGpx={handleExportGpx}
+      />
+      <main className="map-wrapper">
+        <MapView
+          waypoints={waypoints}
+          bestPath={bestPath}
+          closedLoop={closedLoop}
+          routeGeoJson={routeInfo?.geometry || null}
+          onAddWaypoint={handleAddWaypoint}
+          onMoveWaypoint={handleMoveWaypoint}
+          onRemoveWaypoint={handleRemoveWaypoint}
+        />
+      </main>
+    </div>
   );
 };
 
