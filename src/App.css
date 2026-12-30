@@ -488,6 +488,23 @@ body,
   color: #090909;
 }
 
+@keyframes route-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.animated-route {
+  animation: route-flow 0.9s linear infinite;
+}
+
+.animated-preview {
+  animation: route-flow 1.2s linear infinite;
+}
+
 /* Dark Leaflet overrides */
 .leaflet-tile-pane {
   filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(95%) saturate(30%);

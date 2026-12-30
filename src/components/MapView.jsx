@@ -129,7 +129,13 @@ const MapView = ({
       {previewPositions.length > 1 && (
         <Polyline
           positions={previewPositions}
-          pathOptions={{ color: "#e3e1dd", weight: 2.5, opacity: 0.7, dashArray: "5 5" }}
+          pathOptions={{
+            color: "#e3e1dd",
+            weight: 2.5,
+            opacity: 0.7,
+            dashArray: "6 8",
+            className: "animated-preview",
+          }}
         />
       )}
 
@@ -137,7 +143,13 @@ const MapView = ({
         <GeoJSON
           key={JSON.stringify(routeGeoJson.coordinates?.[0])}
           data={routeGeoJson}
-          pathOptions={{ color: "#dc1f3a", weight: 4, opacity: 0.92 }}
+          pathOptions={{
+            color: "#dc1f3a",
+            weight: 4,
+            opacity: 0.92,
+            dashArray: "10 8",
+            className: "animated-route",
+          }}
         />
       )}
     </MapContainer>
