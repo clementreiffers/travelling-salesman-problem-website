@@ -13,10 +13,10 @@ export const fetchDistanceMatrix = async (
   const coords = waypoints.map(toCoordPair).join(";");
   const url = `${OSRM_BASE_URL}/table/v1/driving/${coords}?annotations=${metric}`;
   const res = await fetch(url, { signal });
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(`OSRM table error (${res.status})`);
+    throw new Error(data?.message || data?.code || `OSRM table error (${res.status})`);
   }
-  const data = await res.json();
   if (data.code !== "Ok") {
     throw new Error(data.message || "OSRM table failed");
   }
@@ -37,10 +37,10 @@ export const fetchRouteGeometry = async (
   const coords = points.map(toCoordPair).join(";");
   const url = `${OSRM_BASE_URL}/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`;
   const res = await fetch(url, { signal });
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(`OSRM route error (${res.status})`);
+    throw new Error(data?.message || data?.code || `OSRM route error (${res.status})`);
   }
-  const data = await res.json();
   if (data.code !== "Ok" || !data.routes?.length) {
     throw new Error(data.message || "OSRM route failed");
   }
